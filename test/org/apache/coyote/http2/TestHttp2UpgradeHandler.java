@@ -217,4 +217,22 @@ public class TestHttp2UpgradeHandler extends Http2TestBase {
             dataFramePayload.clear();
         }
     }
+
+
+    @Test
+    public void testReplaceStreamKeepsHeaderEmitterDuringHeaderBlock() throws Exception {
+        Http2UpgradeHandler handler = new Http2UpgradeHandler(new Http2Protocol(), null, null);
+        HpackDecoder decoder = handler.getHpackDecoder();
+
+        // Start a header block for stream 3 (as the parser would)
+        Stream stream = (Stream) handler.headersStart(3, false);
+        decoder.setHeaderEmitter(stream);
+
+        // Stream is recycled by another thread while its header block is still being decoded
+        stream.recycle();
+
+        // The rest of the block must still reach the stream so header limits are still enforced
+        Assert.assertSame(stream, decoder.getHeaderEmitter());
+    }
+
 }

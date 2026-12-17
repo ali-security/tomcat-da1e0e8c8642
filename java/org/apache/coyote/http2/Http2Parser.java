@@ -598,6 +598,9 @@ class Http2Parser {
             headersEndStream = false;
         }
 
+        // The header block is complete so stop referencing the stream to aid GC
+        hpackDecoder.compareAndSetHeaderEmitter(hpackDecoder.getHeaderEmitter(), Http2UpgradeHandler.HEADER_SINK);
+
         // Reset size for new request if the buffer was previously expanded
         if (headerReadBuffer.capacity() > Constants.DEFAULT_HEADER_READ_BUFFER_SIZE) {
             headerReadBuffer = ByteBuffer.allocate(Constants.DEFAULT_HEADER_READ_BUFFER_SIZE);
