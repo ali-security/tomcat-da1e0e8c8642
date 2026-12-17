@@ -17,10 +17,14 @@
 package org.apache.catalina.servlets;
 
 import java.io.File;
+import java.io.FilenameFilter;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+
+import javax.servlet.ServletContext;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -164,6 +168,22 @@ public class TestDefaultServletPut extends TomcatBaseTest {
         } else {
             // Not valid
             Assert.assertTrue(putClient.isResponse400());
+        }
+
+        // The partial PUT must not leave a temporary file behind in the work
+        // directory. In particular, the name of the temporary file must not be
+        // derived from the request path as that name is predictable.
+        File tempDir = (File) ctxt.getServletContext().getAttribute(ServletContext.TEMPDIR);
+        Assert.assertNotNull(tempDir);
+        Assert.assertFalse(new File(tempDir, ".test.txt").exists());
+        String[] tempFiles = tempDir.list(new FilenameFilter() {
+            @Override
+            public boolean accept(File dir, String name) {
+                return name.contains("test.txt") || name.startsWith("put-part-");
+            }
+        });
+        if (tempFiles != null) {
+            Assert.assertEquals(Arrays.toString(tempFiles), 0, tempFiles.length);
         }
 
         // Check for the final resource
